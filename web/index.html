@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f4f1">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kuchařka">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Kuchařka</title>
+<script>
+  // motiv hned při načtení (bez probliknutí): auto = podle systému
+  (function () { var m; try { m = JSON.parse(localStorage.getItem('kucharka-motiv')); } catch (e) {} m = m || 'auto';
+    var d = m === 'dark' || (m === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = d ? 'dark' : 'light'; })();
+</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikona-192.png" type="image/png">
+<link rel="apple-touch-icon" href="ikona-180.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="appbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5m4-5v5M17 21V3c-2 1.5-3 4-3 7v3h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <div><h1>Kuchařka</h1><p id="podtitul">meal prep &amp; rychlovky</p></div>
+  </div>
+  <nav class="seg" aria-label="Sekce">
+    <button class="tab active" data-view="recepty">Recepty</button>
+    <button class="tab" data-view="plan">Plán a nákup <span class="badge planPocet" hidden>0</span></button>
+    <button class="tab" data-view="akce">Podle akcí</button>
+  </nav>
+  <button id="motiv" class="icon-btn" aria-label="Přepnout vzhled"></button>
+</header>
+
+<main>
+  <!-- RECEPTY -->
+  <section id="view-recepty" class="view active">
+    <div class="searchrow">
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="hledat" type="search" placeholder="Hledej recept nebo surovinu…" autocomplete="off" enterkeyhint="search" aria-label="Hledat">
+        <button id="smazat" class="clear" type="button" aria-label="Smazat hledání" hidden>×</button>
+      </label>
+      <button id="toggleFiltry" class="filter-btn" aria-label="Filtry">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        <span class="lbl">Filtry</span><span id="filtrPocet" class="badge" hidden>0</span>
+      </button>
+    </div>
+    <div id="kategoriePills" class="pills" role="toolbar" aria-label="Kategorie"></div>
+    <div id="rychle" class="pills quick" role="toolbar" aria-label="Rychlé filtry"></div>
+
+    <div id="sekce"></div>
+
+    <div class="results-head" id="vysledky">
+      <div><h2 id="vysledkyNadpis">Všechny recepty</h2><span id="pocet" class="muted"></span></div>
+      <div class="rh-actions">
+        <button id="resetInline" class="link-btn" hidden>Zrušit filtry</button>
+        <select id="razeni" class="select" aria-label="Řazení">
+          <option value="nazev">Podle názvu</option>
+          <option value="protein-hustota">Nejvíc bílkovin na kcal</option>
+          <option value="bilkoviny">Nejvíc bílkovin</option>
+          <option value="kcal">Nejméně kcal</option>
+          <option value="cas">Nejrychlejší</option>
+        </select>
+      </div>
+    </div>
+    <div id="grid" class="grid"></div>
+  </section>
+
+  <!-- PLÁN -->
+  <section id="view-plan" class="view">
+    <div class="page-head"><h2>Plán a nákup</h2><p class="muted">Recepty, které chceš uvařit, a nákupní seznam na ně.</p></div>
+    <div class="plan-layout">
+      <div class="col">
+        <div class="card">
+          <div class="card-head"><h3>Vybrané recepty</h3><button id="planVymazat" class="btn ghost sm">Vyprázdnit</button></div>
+          <div id="planSeznam"></div>
+        </div>
+        <div id="planSouhrn"></div>
+      </div>
+      <div class="card" id="nakupCard">
+        <div class="card-head"><h3>Nákupní seznam</h3>
+          <label class="switch"><input id="nakupPrilohy" type="checkbox" checked><span class="track"></span>včetně příloh</label></div>
+        <div class="progress" aria-hidden="true"><div id="nakupBar"></div></div>
+        <p id="nakupStav" class="muted small"></p>
+        <div class="btnrow nakup-akce">
+          <button id="nakupKopirovat" class="btn primary sm">Kopírovat</button>
+          <button id="nakupSdilet" class="btn ghost sm" hidden>Sdílet</button>
+          <button id="nakupOdskrtnout" class="btn ghost sm">Zrušit odškrtnutí</button>
+          <button id="nakupTisk" class="btn ghost sm desktop-only">Tisk</button>
+        </div>
+        <div id="nakup"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AKCE -->
+  <section id="view-akce" class="view">
+    <div class="card akce-hero">
+      <h2>Co je v akci?</h2>
+      <p class="muted">Napiš suroviny z akčního letáku, oddělené čárkou nebo na řádky. Ukážu recepty, které je nejvíc využijí.</p>
+      <textarea id="akceVstup" rows="3" placeholder="kuřecí prsa, mleté hovězí, skyr, mozzarella, papriky"></textarea>
+      <div class="examples"><span class="muted small">Zkus:</span>
+        <button class="pill sm" data-ex="kuřecí prsa">kuřecí prsa</button><button class="pill sm" data-ex="mleté hovězí">mleté hovězí</button>
+        <button class="pill sm" data-ex="skyr">skyr</button><button class="pill sm" data-ex="losos">losos</button><button class="pill sm" data-ex="mozzarella">mozzarella</button></div>
+      <div id="akceShody" class="chips"></div>
+    </div>
+    <div id="akceVysledky" class="grid"></div>
+  </section>
+</main>
+
+<!-- filtry: šuplík -->
+<div id="scrim" class="scrim" hidden></div>
+<aside id="filtry" class="drawer" aria-label="Filtry" aria-hidden="true">
+  <div class="drawer-head"><h2>Filtry</h2><button class="icon-btn" id="zavritFiltry" aria-label="Zavřít">×</button></div>
+  <div class="drawer-body">
+    <div class="fgroup"><h3>Kdy</h3><div id="fTyp" class="chips"></div></div>
+    <div class="fgroup"><h3>Štítky</h3><div id="fStitky" class="chips"></div></div>
+    <div class="fgroup"><h3>Náročnost</h3><div id="fNarocnost" class="chips"></div></div>
+    <div class="fgroup"><h3>Čas celkem do <output id="oCas">∞</output></h3><input id="fCas" type="range" min="10" max="130" step="5" value="130"></div>
+    <div class="fgroup"><h3>Max kcal na porci <output id="oKcal">∞</output></h3><input id="fKcal" type="range" min="150" max="1000" step="25" value="1000"></div>
+    <div class="fgroup"><h3>Min. bílkovin na porci <output id="oBilk">0 g</output></h3><input id="fBilk" type="range" min="0" max="70" step="5" value="0"></div>
+    <div class="fgroup">
+      <label class="switch"><input id="fBezLusten" type="checkbox"><span class="track"></span>Bez luštěnin</label>
+      <label class="switch"><input id="fBezOrechu" type="checkbox"><span class="track"></span>Bez ořechů a arašídů</label>
+    </div>
+  </div>
+  <div class="drawer-foot"><button id="reset" class="btn ghost">Zrušit filtry</button><button id="zobrazit" class="btn primary">Zobrazit</button></div>
+</aside>
+
+<nav class="bottomnav" aria-label="Sekce">
+  <button class="tab active" data-view="recepty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Recepty</span></button>
+  <button class="tab" data-view="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h2l2.2 10.2a1 1 0 0 0 1 .8h9.6a1 1 0 0 0 1-.8L21 8H6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="9" cy="20" r="1.4" fill="currentColor"/><circle cx="17" cy="20" r="1.4" fill="currentColor"/></svg><span>Plán a nákup</span><span class="badge planPocet" hidden>0</span></button>
+  <button class="tab" data-view="akce"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="7.5" cy="8.5" r="1.5" fill="currentColor"/></svg><span>Podle akcí</span></button>
+</nav>
+
+<div id="detail" class="modal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <article class="panel" role="dialog" aria-modal="true" aria-label="Recept">
+    <button class="close" data-close aria-label="Zavřít">
+      <svg class="m-only" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg class="d-only" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+    </button>
+    <div class="scroll" id="detailObsah"></div>
+    <div class="actionbar">
+      <div class="stepper"><button data-p="-1" aria-label="Méně porcí">−</button><span id="porceOut">4 porce</span><button data-p="1" aria-label="Více porcí">+</button></div>
+      <button id="doPlanu" class="btn primary">Přidat do plánu</button>
+    </div>
+  </article>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
